@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HIT Dashboard — Real-Time GitHub Sync</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #162033;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --purple: #a78bfa;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 24px 20px 48px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 22px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .title-group h1 {
+      margin: 0;
+      font-size: 1.4rem;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.88rem;
+      margin-top: 4px;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    button {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    button:hover { border-color: var(--accent); background: #263449; }
+    button.primary { background: #0284c7; border-color: #0ea5e9; }
+    button.primary:hover { background: #0369a1; }
+    button.warn { background: #b45309; border-color: #f59e0b; }
+    button.danger { background: #b91c1c; border-color: #ef4444; }
+    button.danger:hover { background: #991b1b; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      border: 1px solid transparent;
+    }
+    .pill.online { background: rgba(34,197,94,0.14); color: #86efac; border-color: rgba(34,197,94,0.35); }
+    .pill.offline { background: rgba(239,68,68,0.15); color: #fca5a5; border-color: rgba(239,68,68,0.4); }
+    .pill.paused { background: rgba(245,158,11,0.15); color: #fcd34d; border-color: rgba(245,158,11,0.4); }
+    .pill.branch { background: rgba(56,189,248,0.14); color: #7dd3fc; border-color: rgba(56,189,248,0.35); }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .card h2 {
+      margin: 0 0 8px;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .stat-value {
+      font-size: 1.05rem;
+      font-weight: 600;
+      word-break: break-word;
+    }
+    .stat-sub {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+    .banner {
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 18px;
+      border: 1px solid;
+    }
+    .banner.conflict {
+      background: rgba(239, 68, 68, 0.12);
+      border-color: rgba(239, 68, 68, 0.55);
+    }
+    .banner.security {
+      background: rgba(245, 158, 11, 0.12);
+      border-color: rgba(245, 158, 11, 0.5);
+    }
+    .banner h3 {
+      margin: 0 0 8px;
+      font-size: 1rem;
+    }
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 860px) {
+      .two-col { grid-template-columns: 1fr; }
+    }
+    .list-box {
+      max-height: 320px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .row-item {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-size: 0.85rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .tag {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      text-transform: uppercase;
+      flex-shrink: 0;
+    }
+    .tag.added, .tag.success { background: rgba(34,197,94,0.18); color: #86efac; }
+    .tag.modified, .tag.info { background: rgba(56,189,248,0.18); color: #7dd3fc; }
+    .tag.renamed, .tag.warning { background: rgba(245,158,11,0.18); color: #fcd34d; }
+    .tag.deleted, .tag.error, .tag.security { background: rgba(239,68,68,0.2); color: #fca5a5; }
+    .mono { font-family: Consolas, "Cascadia Code", monospace; font-size: 0.83rem; }
+    .conflict-card {
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid rgba(239,68,68,0.4);
+      border-radius: 8px;
+      padding: 12px;
+      margin-top: 10px;
+    }
+    .conflict-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.75);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 50;
+    }
+    .modal {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      max-width: 900px;
+      width: 100%;
+      max-height: 85vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .modal-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .modal-body {
+      padding: 14px 18px;
+      overflow: auto;
+      white-space: pre-wrap;
+      font-family: Consolas, monospace;
+      font-size: 0.82rem;
+      background: #0b1120;
+    }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #1e293b;
+      border: 1px solid var(--accent);
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 0.86rem;
+      display: none;
+      z-index: 60;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title-group">
+        <h1>
+          Real-Time GitHub Sync Dashboard
+          <span id="online-pill" class="pill online"><span class="dot"></span>Online</span>
+          <span id="branch-pill" class="pill branch">collab-sync</span>
+        </h1>
+        <div class="subtitle">
+          Repo: <span id="repo-url" class="mono">loading...</span> &bull;
+          Laptop: <span id="hostname" class="mono">-</span> &bull;
+          User: <span id="git-user">-</span>
+        </div>
+      </div>
+      <div class="controls">
+        <button class="primary" onclick="postAction('/api/sync-now')">Sync Now</button>
+        <button id="pause-btn" onclick="togglePause()">Pause Sync</button>
+        <button class="danger" onclick="stopSync()">Stop Sync</button>
+      </div>
+    </header>
+
+    <div id="conflict-banner" class="banner conflict" style="display:none;">
+      <h3>Conflict Warning — Automatic Sync Paused (No Files Overwritten)</h3>
+      <div id="conflict-subtitle" style="font-size:0.88rem; color:#fecaca;">
+        Two laptops modified the same file(s). Review the diff or save a <code>.remote</code> copy before merging.
+      </div>
+      <div id="conflict-list"></div>
+      <div class="conflict-actions" style="margin-top:14px;">
+        <button class="warn" onclick="postAction('/api/merge-in-editor')">Merge in Editor (Git Markers)</button>
+        <button id="complete-merge-btn" class="primary" style="display:none;" onclick="postAction('/api/complete-merge')">Complete Merge &amp; Push</button>
+        <button onclick="keepLocalMerge()">Keep My Resolved File &amp; Merge Remote</button>
+        <button onclick="postAction('/api/recheck')">Re-check Status</button>
+      </div>
+    </div>
+
+    <div id="security-banner" class="banner security" style="display:none;">
+      <h3>Security Guard Alert</h3>
+      <div id="security-list" style="font-size:0.86rem;"></div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h2>Connected Repository &amp; Branch</h2>
+        <div class="stat-value mono" id="card-branch">-</div>
+        <div class="stat-sub" id="card-cred">Credential Manager: checking...</div>
+      </div>
+
+      <div class="card">
+        <h2>Last Synchronization Time</h2>
+        <div class="stat-value" id="last-sync">Never</div>
+        <div class="stat-sub">
+          Upload: <span id="last-up">-</span><br />
+          Download: <span id="last-down">-</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Upload Status</h2>
+        <div class="stat-value" id="upload-status">Idle</div>
+        <div class="stat-sub">
+          Local commits ahead: <strong id="ahead-count">0</strong> &bull; Debounce: <span id="debounce-sec">4</span>s
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Download Status</h2>
+        <div class="stat-value" id="download-status">Idle</div>
+        <div class="stat-sub">
+          Remote commits behind: <strong id="behind-count">0</strong> &bull; Poll: <span id="poll-sec">6</span>s
+        </div>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="card">
+        <h2>Pending Local Changes (<span id="pending-count">0</span>)</h2>
+        <div id="pending-list" class="list-box">
+          <div class="stat-sub">Working tree clean.</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Sync Activity Log &amp; Connected Peers</h2>
+        <div id="peers-row" class="stat-sub" style="margin-bottom:10px;"></div>
+        <div id="activity-list" class="list-box"></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px;">
+      <h2>Security &amp; Latest Commit</h2>
+      <div class="stat-sub" style="margin-top:0;">
+        Latest Commit: <span id="last-commit" class="mono">-</span> &bull;
+        Protected: <code>.env</code>, <code>students.db</code>, private keys, and <code>.gitignore</code> entries are never uploaded. Force push is permanently disabled.
+      </div>
+    </div>
+  </div>
+
+  <div id="diff-modal" class="modal-backdrop" onclick="if(event.target===this) closeDiff()">
+    <div class="modal">
+      <div class="modal-header">
+        <strong id="diff-title" class="mono">Diff</strong>
+        <button onclick="closeDiff()">Close</button>
+      </div>
+      <div id="diff-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    let isPaused = false;
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      setTimeout(() => { el.style.display = "none"; }, 3500);
+    }
+
+    async function postAction(url, body = null) {
+      try {
+        const res = await fetch(url, {
+          method: "POST",
+          headers: body ? { "Content-Type": "application/json" } : {},
+          body: body ? JSON.stringify(body) : null
+        });
+        const data = await res.json();
+        showToast(data.message || (data.ok ? "Done" : data.error || "Failed"));
+        fetchStatus();
+        return data;
+      } catch (e) {
+        showToast("Sync server unreachable (stopped or restarting).");
+      }
+    }
+
+    function togglePause() {
+      postAction(isPaused ? "/api/resume" : "/api/pause");
+    }
+
+    function stopSync() {
+      if (confirm("Stop the real-time GitHub synchronization background service on this laptop?")) {
+        postAction("/api/stop");
+      }
+    }
+
+    function keepLocalMerge() {
+      if (confirm("Have you manually reviewed the diff and merged all changes you want into your local file?\n\nThis will keep your current local version for the conflicted file(s) and merge other remote updates cleanly.")) {
+        postAction("/api/keep-local-merge");
+      }
+    }
+
+    async function viewDiff(filePath) {
+      const res = await fetch(`/api/conflict-diff?file=${encodeURIComponent(filePath)}`);
+      const data = await res.json();
+      document.getElementById("diff-title").textContent = `Diff: ${filePath} (Local vs Remote)`;
+      document.getElementById("diff-body").textContent = data.diff || "(No line diff available or file is binary/untracked)";
+      document.getElementById("diff-modal").style.display = "flex";
+    }
+
+    function closeDiff() {
+      document.getElementById("diff-modal").style.display = "none";
+    }
+
+    function esc(s) {
+      return String(s ?? "").replace(/[&<>"']/g, c => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
+      }[c]));
+    }
+
+    async function fetchStatus() {
+      try {
+        const res = await fetch("/api/status");
+        const d = await res.json();
+
+        isPaused = !!d.paused;
+        document.getElementById("pause-btn").textContent = isPaused ? "Resume Sync" : "Pause Sync";
+
+        const pill = document.getElementById("online-pill");
+        if (isPaused) {
+          pill.className = "pill paused";
+          pill.innerHTML = '<span class="dot"></span>Paused';
+        } else if (d.online) {
+          pill.className = "pill online";
+          pill.innerHTML = '<span class="dot"></span>Online';
+        } else {
+          pill.className = "pill offline";
+          pill.innerHTML = '<span class="dot"></span>Offline';
+        }
+
+        document.getElementById("branch-pill").textContent = d.current_branch || "-";
+        document.getElementById("repo-url").textContent = d.repo_url || "-";
+        document.getElementById("hostname").textContent = d.hostname || "-";
+        document.getElementById("git-user").textContent = d.git_user || "-";
+
+        document.getElementById("card-branch").textContent =
+          `${d.remote}/${d.current_branch}` + (d.branch_mismatch ? ` (expected ${d.expected_branch})` : "");
+        document.getElementById("card-cred").textContent = d.credential_ok
+          ? `Credential Helper: ${d.credential_helper} (Secure)`
+          : "Credential Helper: Not configured!";
+
+        document.getElementById("last-sync").textContent = d.last_sync_time || "Never";
+        document.getElementById("last-up").textContent = d.last_upload_time || "Never";
+        document.getElementById("last-down").textContent = d.last_download_time || "Never";
+        document.getElementById("upload-status").textContent = d.upload_status || "Idle";
+        document.getElementById("download-status").textContent = d.download_status || "Idle";
+        document.getElementById("ahead-count").textContent = d.ahead_count ?? 0;
+        document.getElementById("behind-count").textContent = d.behind_count ?? 0;
+        document.getElementById("debounce-sec").textContent = d.debounce_seconds ?? 4;
+        document.getElementById("poll-sec").textContent = d.poll_interval_seconds ?? 6;
+        document.getElementById("last-commit").textContent = d.last_commit_sha
+          ? `${d.last_commit_sha} — ${d.last_commit_msg}`
+          : "-";
+
+        // Pending local changes
+        document.getElementById("pending-count").textContent = d.pending_count ?? 0;
+        const pList = document.getElementById("pending-list");
+        if (!d.pending_changes || d.pending_changes.length === 0) {
+          pList.innerHTML = '<div class="stat-sub">Working tree clean — all safe changes synced.</div>';
+        } else {
+          pList.innerHTML = d.pending_changes.map(c => `
+            <div class="row-item">
+              <div class="mono">${esc(c.orig_path ? `${c.orig_path} -> ${c.path}` : c.path)}</div>
+              <span class="tag ${esc(c.kind)}">${esc(c.kind)}</span>
+            </div>
+          `).join("");
+        }
+
+        // Conflicts
+        const cBanner = document.getElementById("conflict-banner");
+        const cList = document.getElementById("conflict-list");
+        document.getElementById("complete-merge-btn").style.display = d.merge_in_progress ? "inline-block" : "none";
+        if ((d.conflicts && d.conflicts.length > 0) || d.merge_in_progress) {
+          cBanner.style.display = "block";
+          cList.innerHTML = (d.conflicts || []).map(c => {
+            const rc = (c.remote_commits && c.remote_commits[0])
+              ? `${esc(c.remote_commits[0].author)} (${esc(c.remote_commits[0].sha)}): ${esc(c.remote_commits[0].message)}`
+              : "Remote commit detected";
+            return `
+              <div class="conflict-card">
+                <div><strong class="mono">${esc(c.file)}</strong> &bull; <span class="tag error">${esc(c.local_status)}</span></div>
+                <div class="stat-sub">${esc(c.message)}<br/>Remote: ${rc}</div>
+                <div class="conflict-actions">
+                  <button onclick="viewDiff('${esc(c.file)}')">Compare Diff</button>
+                  <button onclick="postAction('/api/save-remote-copy', {file: '${esc(c.file)}'})">Save .remote Copy</button>
+                </div>
+              </div>
+            `;
+          }).join("");
+        } else {
+          cBanner.style.display = "none";
+        }
+
+        // Security warnings
+        const sBanner = document.getElementById("security-banner");
+        const sList = document.getElementById("security-list");
+        if (d.security_warnings && d.security_warnings.length > 0) {
+          sBanner.style.display = "block";
+          sList.innerHTML = d.security_warnings.map(w => `<div>&bull; ${esc(w)}</div>`).join("");
+        } else {
+          sBanner.style.display = "none";
+        }
+
+        // Peers
+        const peersEl = document.getElementById("peers-row");
+        if (d.peers && d.peers.length > 0) {
+          peersEl.innerHTML = "Active LAN teammates: " + d.peers.map(p =>
+            `<span class="pill branch" style="margin-right:6px;">${esc(p.user)} (${esc(p.host)})</span>`
+          ).join("");
+        } else {
+          peersEl.textContent = "Other laptops sync via shared GitHub branch (" + (d.expected_branch || "collab-sync") + ").";
+        }
+
+        // Activity log
+        const aList = document.getElementById("activity-list");
+        if (!d.activity || d.activity.length === 0) {
+          aList.innerHTML = '<div class="stat-sub">No activity yet.</div>';
+        } else {
+          aList.innerHTML = d.activity.map(a => `
+            <div class="row-item">
+              <div>
+                <strong>${esc(a.action)}</strong>
+                <div class="stat-sub" style="margin-top:2px;">${esc(a.detail)}</div>
+                <div class="stat-sub" style="font-size:0.74rem;">${esc(a.timestamp)}</div>
+              </div>
+              <span class="tag ${esc(a.level)}">${esc(a.level)}</span>
+            </div>
+          `).join("");
+        }
+      } catch (e) {
+        const pill = document.getElementById("online-pill");
+        pill.className = "pill offline";
+        pill.innerHTML = '<span class="dot"></span>Sync Stopped';
+      }
+    }
+
+    fetchStatus();
+    setInterval(fetchStatus, 1500);
+  </script>
+</body>
+</html>

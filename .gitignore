@@ -34,48 +34,14 @@ static/uploads/marksheets/*
 
 # ── IDE & OS ──
 .idea/
-.vscode/
+.vscode/*
+!.vscode/tasks.json
 *.DS_Store
 Thumbs.db
 desktop.ini
 
-# ── Logs ──
+# ── Logs & Sync Runtime ──
 *.log
 tatus
-
-*.pyo
-*.pyc
-*.pyd
-*.egg
-*.egg-info/
-dist/
-build/
-.eggs/
-
-# ── Virtual environments ──
-venv/
-.venv/
-env/
-ENV/
-
-# ── Database files ── (local SQLite — use Supabase in production)
-*.db
-*.sqlite
-*.sqlite3
-
-# ── Uploaded files ──
-static/uploads/photos/*
-static/uploads/marksheets/*
-!static/uploads/photos/.gitkeep
-!static/uploads/marksheets/.gitkeep
-
-# ── IDE & OS ──
-.idea/
-.vscode/
-*.DS_Store
-Thumbs.db
-desktop.ini
-
-# ── Logs ──
-*.log
-tatus
+.sync/
+sync_runtime.log
