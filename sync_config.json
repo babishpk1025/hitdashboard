@@ -1,0 +1,42 @@
+{
+  "remote": "origin",
+  "branch": "collab-sync",
+  "debounce_seconds": 4.0,
+  "poll_interval_seconds": 6.0,
+  "dashboard_host": "127.0.0.1",
+  "dashboard_port": 5055,
+  "skip_worktree_files": [
+    "students.db"
+  ],
+  "ignore_dirs": [
+    ".git",
+    ".sync",
+    "__pycache__",
+    "venv",
+    ".venv",
+    "env",
+    "node_modules",
+    ".idea"
+  ],
+  "blocked_file_patterns": [
+    ".env",
+    ".env.*",
+    "*.pem",
+    "*.key",
+    "*.pfx",
+    "*.p12",
+    "*.jks",
+    "*.db",
+    "*.sqlite",
+    "*.sqlite3",
+    "id_rsa*",
+    "id_ed25519*",
+    "*credentials*.json",
+    "*serviceAccount*.json",
+    "*.log"
+  ],
+  "allowed_exceptions": [
+    ".env.example"
+  ],
+  "max_file_size_mb": 25
+}

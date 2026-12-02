@@ -1,0 +1,67 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Start GitHub Sync (With Permission)",
+      "type": "shell",
+      "command": "powershell",
+      "args": [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "${workspaceFolder}/start_sync.ps1",
+        "-AutoPrompt",
+        "-Background"
+      ],
+      "runOptions": {
+        "runOn": "folderOpen"
+      },
+      "presentation": {
+        "reveal": "silent",
+        "panel": "dedicated",
+        "close": true
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Start GitHub Sync (Manual)",
+      "type": "shell",
+      "command": "powershell",
+      "args": [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "${workspaceFolder}/start_sync.ps1",
+        "-Background",
+        "-OpenDashboard",
+        "-Yes"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "Stop GitHub Sync",
+      "type": "shell",
+      "command": "powershell",
+      "args": [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "${workspaceFolder}/stop_sync.ps1"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "Check GitHub Sync Status",
+      "type": "shell",
+      "command": "python",
+      "args": [
+        "sync_agent.py",
+        "status"
+      ],
+      "problemMatcher": []
+    }
+  ]
+}
